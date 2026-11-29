@@ -170,7 +170,7 @@ constexpr auto coverHoldTime = 1000ms;     // how long the old cover may stand i
 constexpr auto skipBackMemory = 3000ms;    // a cover that changes this soon after Previous slides the other way
 constexpr auto splitTime = 1152ms;
 constexpr float splitRate = 5.0f / 6.0f;
-constexpr auto bubbleHoldTime = 1200ms;
+constexpr auto bubbleHoldTime = 900ms;
 constexpr auto shortBubbleHoldTime = 450ms;
 
 bool isCountdownAlert(IslandAlert::Kind kind) {
@@ -1867,7 +1867,7 @@ void Island::updateCaptureIndicators(Clock::time_point now) {
 }
 
 void Island::openFromCompact(Clock::time_point now) {
-    if (open_ || suppressed_ || bubbleShowing()) return;
+    if (open_ || suppressed_) return;
     if (!panelOpened_ && pillMode_ != PillMode::preview) {
         if (pillMode_ == PillMode::media && media_.playing) {
             showScreen(Screen::media, now);
@@ -1889,7 +1889,20 @@ void Island::openFromCompact(Clock::time_point now) {
 void Island::setOpen(bool open, Clock::time_point now) {
     openAt_.reset();
     closeAt_.reset();
-    if (open_ == open || (open && (suppressed_ || bubbleShowing()))) return;
+    if (open_ == open || (open && suppressed_)) return;
+    if (open && bubbleShowing()) {
+        panelBubbleOrigin_ = bubbleShape_.right > bubbleShape_.left
+            ? bubbleShape_ : compactShape(now, pillAmount(now));
+        const auto remaining = alertHoldUntil_
+            ? std::chrono::ceil<std::chrono::milliseconds>(*alertHoldUntil_ - now) : alertHoldTime(*alert_);
+        alertInline_ = true;
+        alertUntil_ = now + std::clamp(remaining, 450ms, alertHoldTime(*alert_));
+        alertHoldUntil_.reset();
+        closingDot_.reset();
+        alertFrom_ = alertTo_ = 0;
+    } else if (!open) {
+        panelBubbleOrigin_.reset();
+    }
     if (!open) prayerPicking_ = false;
     const bool lyricsVisible = wantsLyrics();
     const auto motion = panelMotion(now);
@@ -3808,8 +3821,10 @@ void Island::drawHandoffOutgoing(D2D1_RECT_F pill, float opacity) {
 void Island::drawIsland(Clock::time_point now, float value, float amount, bool morphTitle) {
     const auto full = panelRect(now);
     const bool pendingHandoff = !dotOnly_ && !open_ && value > 0 && activitySwapActive(now) && activitySwap_.retireOutgoing;
-    const auto from = pendingHandoff ? activitySwap_.pill : compactShape(now, amount);
-    morphTitle = morphTitle && !pendingHandoff;
+    const bool fromBubble = open_ && panelBubbleOrigin_.has_value() && value < 1;
+    const auto from = fromBubble ? *panelBubbleOrigin_ :
+        pendingHandoff ? activitySwap_.pill : compactShape(now, amount);
+    morphTitle = morphTitle && !pendingHandoff && !fromBubble;
     const float fromRadius = std::min(from.right - from.left, from.bottom - from.top) / 2;
     auto clip = mixRect(from, full, value);
     const float breadth = value + 0.18f * value * (1 - value);
@@ -3829,10 +3844,11 @@ void Island::drawIsland(Clock::time_point now, float value, float amount, bool m
     fillShell(shell);
     const float hover = dotHover(now) * (1 - clamp01(amount)) * (1 - clamp01(value));
     if (hover > 0) target_->FillRoundedRectangle(shell, ink(white(0.18f * hover)));
-    const float compactOpacity = lin(0.55f, 1, amount) * (1 - lin(0, 0.38f, value));
+    const float compactOpacity = fromBubble ? 1 - lin(0, 0.38f, value) :
+        lin(0.55f, 1, amount) * (1 - lin(0, 0.38f, value));
     const float panelOpacity = lin(0.16f, 0.86f, value);
     const float switching = progress(screenStart_, screenFadeTime, now);
-    const bool sharedArt = !pendingHandoff && screen_ == Screen::media && media_.hasSession && pillMode_ == PillMode::media &&
+    const bool sharedArt = !fromBubble && !pendingHandoff && screen_ == Screen::media && media_.hasSession && pillMode_ == PillMode::media &&
                            !pillLyric_.layout && !previousPillLyric_.layout &&
                            (switching >= 1 || screenFrom_ == screen_) && amount >= 1 && value > 0 && value < 1;
     if (compactOpacity <= 0 && panelOpacity <= 0 && !morphTitle && !sharedArt) return;
@@ -3842,7 +3858,8 @@ void Island::drawIsland(Clock::time_point now, float value, float amount, bool m
     pushLayer(mask.get(), 1);
     if (compactOpacity > 0) {
         if (compactOpacity < 1) pushLayer(nullptr, compactOpacity);
-        if (pendingHandoff) drawHandoffOutgoing(from, 1);
+        if (fromBubble) drawAlertContent(from, 1, 1);
+        else if (pendingHandoff) drawHandoffOutgoing(from, 1);
         else drawCompactContent(now, from, morphTitle, sharedArt);
         if (compactOpacity < 1) popLayer();
     }
@@ -6038,6 +6055,7 @@ void Island::drawBubbleToDot(Clock::time_point now, D2D1_RECT_F pill, D2D1_RECT_
 
 void Island::drawBubblePrimary(Clock::time_point now, D2D1_RECT_F pill, float opacity) {
     if (opacity <= 0) return;
+    if (bubbleShowing()) addTarget(pill, Hit::pill);
     const auto shell = rounded(pill, (pill.bottom - pill.top) / 2);
     winrt::com_ptr<ID2D1RoundedRectangleGeometry> clip;
     winrt::check_hresult(graphics_->CreateRoundedRectangleGeometry(shell, clip.put()));
@@ -6125,6 +6143,7 @@ void Island::drawSplit(Clock::time_point now, float amount, std::optional<D2D1_R
 
     if (fromPill && drawsWholePill) {
         const auto capsule = box(shiftX + left * scale, top, size.width, size.height);
+        addTarget(capsule, Hit::pill);
         winrt::com_ptr<ID2D1RoundedRectangleGeometry> clip;
         winrt::check_hresult(graphics_->CreateRoundedRectangleGeometry(
             rounded(capsule, size.height / 2), clip.put()));
@@ -6137,6 +6156,10 @@ void Island::drawSplit(Clock::time_point now, float amount, std::optional<D2D1_R
 
 void Island::drawAlertContent(D2D1_RECT_F area, float opacity, float textOpacity,
                               std::optional<float> iconOrigin) {
+    if (bubbleShowing() && area.right > area.left && area.bottom > area.top) {
+        bubbleShape_ = area;
+        addTarget(area, Hit::pill);
+    }
     if (opacity <= 0 || !alert_) return;
     const float width = area.right - area.left;
     const bool copied = alert_->kind == IslandAlert::Kind::copy;
@@ -6354,6 +6377,8 @@ void Island::draw(HWND window) {
     const auto compact = compactShape(now, amount);
     auto bounds = unite(grow(compact, 2, 2), compactHit(compact, amount, compactForControls));
     if (panelVisible) bounds = unite(bounds, grow(panelRect(now), 2, 2));
+    if (open_ && value < 1 && panelBubbleOrigin_)
+        bounds = unite(bounds, grow(*panelBubbleOrigin_, 2, 2));
     const bool splitVisible = !panelVisible && bubbleShowing();
     const float splitAmount = alertFromOccludedDot_ ? 0 : amount;
     const auto companion = activityCompanion();
@@ -6451,6 +6476,7 @@ void Island::draw(HWND window) {
     bluetoothViewport_ = {};
     panelWheel_ = {};
     closingPanel_ = {};
+    bubbleShape_ = {};
     layerDepth_ = 0;
     target_->BeginDraw();
     target_->SetTransform(base_);

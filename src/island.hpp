@@ -492,6 +492,8 @@ private:
     float panelVelocity_ = 0;
     Clock::time_point panelStart_{};
     D2D1_RECT_F closingPanel_{};
+    D2D1_RECT_F bubbleShape_{};
+    std::optional<D2D1_RECT_F> panelBubbleOrigin_;
     bool shareTitle_ = false;
     Screen screen_ = Screen::media;
     Screen screenFrom_ = Screen::media;
