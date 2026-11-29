@@ -1463,6 +1463,7 @@ bool Island::moving(Clock::time_point now) const {
            now - hoverStart_ < hoverFadeTime || now - shrinkStart_ < toggleTime ||
            now - dropMotionStart_ < dropMotionTime || now - dropFieldStart_ < dropMotionTime ||
            now - homeRowsStart_ < homeRowTime || now - homeClockStart_ < homeClockTime ||
+           (alertInline_ && now - inlineAlertStart_ < moveMotion) ||
            now - taskMotionStart_ < taskMotionTime || now - timerSlide_.start < segmentSlideTime ||
            now - scratchSlide_.start < segmentSlideTime || now - scratchModeStart_ < scratchFadeTime ||
            now - prayerSlide_.start < segmentSlideTime ||
@@ -1896,7 +1897,9 @@ void Island::setOpen(bool open, Clock::time_point now) {
         const auto remaining = alertHoldUntil_
             ? std::chrono::ceil<std::chrono::milliseconds>(*alertHoldUntil_ - now) : alertHoldTime(*alert_);
         alertInline_ = true;
-        alertUntil_ = now + std::clamp(remaining, 450ms, alertHoldTime(*alert_));
+        setInlineAlertShown(true, now);
+        inlineAlertFrom_ = 1;
+        alertUntil_ = now + shapeTime + std::clamp(remaining, 450ms, std::max(450ms, alertHoldTime(*alert_)));
         alertHoldUntil_.reset();
         closingDot_.reset();
         alertFrom_ = alertTo_ = 0;
@@ -2228,7 +2231,10 @@ void Island::tick() {
     }
     if (alert_) {
         if (alertInline_) {
-            if (now >= alertUntil_) finishAlert(now);
+            if (now >= alertUntil_) {
+                if (inlineAlertShown_) setInlineAlertShown(false, now);
+                if (!animate_ || now - inlineAlertStart_ >= moveMotion) finishAlert(now);
+            }
             else if (!open_ && panelValue(now) <= 0) {
                 auto alert = std::move(*alert_);
                 alert.hold = std::chrono::duration_cast<std::chrono::milliseconds>(alertUntil_ - now);
@@ -3821,7 +3827,7 @@ void Island::drawHandoffOutgoing(D2D1_RECT_F pill, float opacity) {
 void Island::drawIsland(Clock::time_point now, float value, float amount, bool morphTitle) {
     const auto full = panelRect(now);
     const bool pendingHandoff = !dotOnly_ && !open_ && value > 0 && activitySwapActive(now) && activitySwap_.retireOutgoing;
-    const bool fromBubble = open_ && panelBubbleOrigin_.has_value() && value < 1;
+    const bool fromBubble = open_ && panelBubbleOrigin_.has_value() && now - panelStart_ < shapeTime;
     const auto from = fromBubble ? *panelBubbleOrigin_ :
         pendingHandoff ? activitySwap_.pill : compactShape(now, amount);
     morphTitle = morphTitle && !pendingHandoff && !fromBubble;
@@ -3844,22 +3850,21 @@ void Island::drawIsland(Clock::time_point now, float value, float amount, bool m
     fillShell(shell);
     const float hover = dotHover(now) * (1 - clamp01(amount)) * (1 - clamp01(value));
     if (hover > 0) target_->FillRoundedRectangle(shell, ink(white(0.18f * hover)));
-    const float compactOpacity = fromBubble ? 1 - lin(0, 0.38f, value) :
+    const float compactOpacity = fromBubble ? 0 :
         lin(0.55f, 1, amount) * (1 - lin(0, 0.38f, value));
     const float panelOpacity = lin(0.16f, 0.86f, value);
     const float switching = progress(screenStart_, screenFadeTime, now);
     const bool sharedArt = !fromBubble && !pendingHandoff && screen_ == Screen::media && media_.hasSession && pillMode_ == PillMode::media &&
                            !pillLyric_.layout && !previousPillLyric_.layout &&
                            (switching >= 1 || screenFrom_ == screen_) && amount >= 1 && value > 0 && value < 1;
-    if (compactOpacity <= 0 && panelOpacity <= 0 && !morphTitle && !sharedArt) return;
+    if (compactOpacity <= 0 && panelOpacity <= 0 && !morphTitle && !sharedArt && !fromBubble) return;
 
     winrt::com_ptr<ID2D1RoundedRectangleGeometry> mask;
     winrt::check_hresult(graphics_->CreateRoundedRectangleGeometry(rounded(clip, radius), mask.put()));
     pushLayer(mask.get(), 1);
     if (compactOpacity > 0) {
         if (compactOpacity < 1) pushLayer(nullptr, compactOpacity);
-        if (fromBubble) drawAlertContent(from, 1, 1);
-        else if (pendingHandoff) drawHandoffOutgoing(from, 1);
+        if (pendingHandoff) drawHandoffOutgoing(from, 1);
         else drawCompactContent(now, from, morphTitle, sharedArt);
         if (compactOpacity < 1) popLayer();
     }
@@ -3870,7 +3875,6 @@ void Island::drawIsland(Clock::time_point now, float value, float amount, bool m
     content.top += navHeightAt(now);
     if (panelOpacity > 0) {
         if (panelOpacity < 1) pushLayer(nullptr, panelOpacity);
-        if (inset > 0) drawInlineAlert(content);
         content.top += inset;
         const float artOpacity = sharedArt ? 0 : lin(0.55f, 0.9f, value);
         if (switching < 1 && screenFrom_ != screen_) {
@@ -3902,6 +3906,13 @@ void Island::drawIsland(Clock::time_point now, float value, float amount, bool m
             }
         }
         if (panelOpacity < 1) popLayer();
+    }
+    if (inset > 0 && alert_ && alertInline_) {
+        auto notice = full;
+        notice.top += navHeightAt(now);
+        pushLayer(nullptr, inlineAlertAmount(now));
+        drawInlineAlert(notice);
+        popLayer();
     }
     if (sharedArt) {
         const auto panelArt = box(content.left + padX, content.top + mediaCoverTop, mediaCoverSize, mediaCoverSize);
@@ -5880,6 +5891,7 @@ void Island::notify(IslandAlert alert) {
                                   alert.kind == IslandAlert::Kind::capsLock || alert.kind == IslandAlert::Kind::numLock;
     if (alert_ && alert_->kind == alert.kind && replacesSameKind && !closingDot_) {
         if (alertInline_) {
+            setInlineAlertShown(true, now);
             alertUntil_ = now + alertHoldTime(alert);
         } else if (alertTo_ == 0) {
             const auto motion = alertMotion(now);
@@ -5906,6 +5918,9 @@ void Island::clearAlerts() {
     alertHoldUntil_.reset();
     closingDot_.reset();
     alertFrom_ = alertTo_ = 0;
+    inlineAlertShown_ = false;
+    inlineAlertFrom_ = 0;
+    inlineAlertStart_ = {};
 }
 
 void Island::startAlert(IslandAlert alert, Clock::time_point now, bool update) {
@@ -5933,7 +5948,8 @@ void Island::startAlert(IslandAlert alert, Clock::time_point now, bool update) {
     alertHoldUntil_.reset();
     alertInline_ = open_;
     if (alertInline_) {
-        alertUntil_ = now + alertHoldTime(*alert_);
+        setInlineAlertShown(true, now);
+        alertUntil_ = now + moveMotion + alertHoldTime(*alert_);
         return;
     }
     pillSizeFrom_ = pillSizeTarget_;
@@ -5973,6 +5989,9 @@ void Island::beginAlertClose(Clock::time_point now) {
 void Island::finishAlert(Clock::time_point now) {
     const auto dot = std::exchange(closingDot_, std::nullopt);
     alert_.reset();
+    inlineAlertShown_ = false;
+    inlineAlertFrom_ = 0;
+    inlineAlertStart_ = {};
     alertFrom_ = alertTo_ = 0;
     alertHoldUntil_.reset();
     updateCaptureIndicators(now);
@@ -6012,8 +6031,21 @@ bool Island::bubbleShowing() const {
     return alert_ && !alertInline_;
 }
 
+float Island::inlineAlertAmount(Clock::time_point now) const {
+    if (!alert_ || !alertInline_) return 0;
+    if (!animate_) return inlineAlertShown_ ? 1.0f : 0.0f;
+    const float t = easeInOut(progress(inlineAlertStart_, moveMotion, now));
+    return std::lerp(inlineAlertFrom_, inlineAlertShown_ ? 1.0f : 0.0f, t);
+}
+
+void Island::setInlineAlertShown(bool shown, Clock::time_point now) {
+    inlineAlertFrom_ = inlineAlertAmount(now);
+    inlineAlertShown_ = shown;
+    inlineAlertStart_ = now;
+}
+
 float Island::inlineInset() const {
-    return alert_ && alertInline_ ? 23.0f : 0.0f;
+    return 23 * inlineAlertAmount(Clock::now());
 }
 
 float Island::measure(std::wstring_view value, IDWriteTextFormat* format) {
@@ -6329,12 +6361,22 @@ void Island::drawBatteryCell(float left, float middle, unsigned level, D2D1_COLO
 
 // While the panel is open an alert shows as a row at its top instead of a bubble.
 void Island::drawInlineAlert(D2D1_RECT_F panel) {
-    const float y = panel.top + padTop;
-    drawAlertIcon(alert_->kind, pt(panel.left + padX, y), alert_->color ? rgb(*alert_->color) : accent_);
+    float x = panel.left + padX;
+    float y = panel.top + padTop - 4 * (1 - inlineAlertAmount(drawNow_));
+    if (open_ && panelBubbleOrigin_ && drawNow_ - panelStart_ < shapeTime) {
+        const float t = easeInOut(progress(panelStart_, shapeTime, drawNow_));
+        const auto& origin = *panelBubbleOrigin_;
+        const float center = (origin.left + origin.right) / 2;
+        const float originX = center - alertWidth_ / 2 + 12;
+        const float originY = (origin.top + origin.bottom - 15) / 2;
+        x = std::lerp(originX, x, t);
+        y = std::lerp(originY, y, t);
+    }
+    drawAlertIcon(alert_->kind, pt(x, y), alert_->color ? rgb(*alert_->color) : accent_);
     auto line = alert_->title;
     if (!line.empty() && !alert_->value.empty()) line += L" ";
     line += alert_->value;
-    text(line, alertValueFont_.get(), box(panel.left + padX + 21, y - 2, innerWidth - 21, 19), rgb(inkColor));
+    text(line, alertValueFont_.get(), box(x + 21, y - 2, std::max(0.0f, panel.right - padX - x - 21), 19), rgb(inkColor));
 }
 
 // ---- Frame ---------------------------------------------------------------------------------------
@@ -6377,7 +6419,7 @@ void Island::draw(HWND window) {
     const auto compact = compactShape(now, amount);
     auto bounds = unite(grow(compact, 2, 2), compactHit(compact, amount, compactForControls));
     if (panelVisible) bounds = unite(bounds, grow(panelRect(now), 2, 2));
-    if (open_ && value < 1 && panelBubbleOrigin_)
+    if (open_ && now - panelStart_ < shapeTime && panelBubbleOrigin_)
         bounds = unite(bounds, grow(*panelBubbleOrigin_, 2, 2));
     const bool splitVisible = !panelVisible && bubbleShowing();
     const float splitAmount = alertFromOccludedDot_ ? 0 : amount;

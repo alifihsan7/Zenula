@@ -289,6 +289,8 @@ private:
     static MotionSample reverseSplitMotion(Clock::time_point start, Clock::time_point now);
     bool bubbleShowing() const;
     float inlineInset() const;
+    float inlineAlertAmount(Clock::time_point now) const;
+    void setInlineAlertShown(bool shown, Clock::time_point now);
     float measure(std::wstring_view value, IDWriteTextFormat* format);
 
     void prepareSurface(int width, int height, bool animating);
@@ -732,6 +734,9 @@ private:
     std::optional<IslandAlert> alert_;
     std::optional<IslandAlert> queued_;
     bool alertInline_ = false;
+    bool inlineAlertShown_ = false;
+    float inlineAlertFrom_ = 0;
+    Clock::time_point inlineAlertStart_{};
     float alertFrom_ = 0;
     float alertVelocity_ = 0;
     float alertTo_ = 0;
