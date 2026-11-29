@@ -46,7 +46,6 @@ constexpr auto dotHoverTime = baseMotion;
 constexpr float activityDotGap = 8;
 constexpr auto activitySwapTime = 440ms;
 constexpr auto activityHandoffTime = 980ms;
-constexpr auto idleBeforePausedMedia = 110ms;
 constexpr auto activityDotExitTime = moveMotion;
 constexpr auto activityDotEnterTime = 320ms;   // the companion dot buds off the pill's right end
 constexpr auto countdownCompletionMotion = moveMotion;
@@ -719,11 +718,6 @@ void Island::setMedia(MediaState const& media) {
     const bool introduce = animate_ && !suppressed_ && media.hasSession &&
         media.playing && !media_.playing &&
         ((pillMode_ == PillMode::timer && quick_.running()) || (pillMode_ == PillMode::focus && focus_.running()));
-    if (!media.hasSession || media.playing || media.appId != media_.appId ||
-        media.sourceId != media_.sourceId || media.title != media_.title) {
-        pausedMediaRevealAt_ = {};
-        compactPausedMediaAfterTimer_ = false;
-    }
     if (!media.hasSession || media.playing) {
         pausedAt_ = {};
     } else if (!media_.hasSession || media_.playing || media_.appId != media.appId ||
@@ -1615,8 +1609,6 @@ void Island::updatePill(Clock::time_point now, bool keepActivity) {
         mode = PillMode::focus;
     } else if (timersEnabled && quick_.paused()) {
         mode = PillMode::timer;
-    } else if (mediaEnabled) {
-        mode = now < pausedMediaRevealAt_ ? PillMode::dot : PillMode::media;
     } else if (std::ranges::any_of(captureIndicators_, &CaptureIndicator::shown)) {
         mode = PillMode::privacy;
     } else if (timersEnabled && alarmAt_) {
@@ -1663,9 +1655,7 @@ void Island::updatePillLayout(Clock::time_point now, float workWidth) {
     const auto captureCount = std::ranges::count_if(captureIndicators_, &CaptureIndicator::shown);
     const float captureSlots = captureSlot * static_cast<float>(captureCount);
     const float reserved = privacyGap + 2 * privacyPadding + captureSlot * static_cast<float>(captureIndicators_.size());
-    const auto compactAt = pausedAt_ + std::chrono::seconds(preferences_.pauseSeconds());
-    const bool showTitle = pillMode_ != PillMode::media || media_.playing ||
-        (!compactPausedMediaAfterTimer_ && (preferences_.compactPause == 3 || now < compactAt));
+    const bool showTitle = pillMode_ != PillMode::media || media_.playing;
     D2D1_SIZE_F target{pillWidth, pillHeight};
     if (pillMode_ == PillMode::privacy) {
         target = D2D1::SizeF(2 * privacyPadding + captureSlots, privacyHeight);
@@ -1754,7 +1744,7 @@ void Island::updatePillLayout(Clock::time_point now, float workWidth) {
     }
     pillLyricMaxWidth_ = maxWidth;
     pillSizeFrom_ = pillSize(now);
-    if ((pillMode_ == PillMode::privacy || pillMode_ == PillMode::alarm || (pillMode_ == PillMode::media && compactPausedMediaAfterTimer_)) &&
+    if ((pillMode_ == PillMode::privacy || pillMode_ == PillMode::alarm) &&
         pillAmount(now) <= 0) pillSizeFrom_ = target;
     pillSizeTarget_ = target;
     pillLyric_ = std::move(next);
@@ -2247,13 +2237,6 @@ void Island::tick() {
                                !bubbleShowing() && lastActivityDot_ && pillMode_ == countdownCompletion_.mode &&
                                activityCompanion() == PillMode::media;
     const auto completedPill = returnToMedia ? compactShape(now, pillAmount(now)) : D2D1_RECT_F{};
-    if (completionExpired && animate_ && !suppressed_ && !open_ && panelValue(now) <= 0 &&
-        pillMode_ == countdownCompletion_.mode && media_.hasSession && !media_.playing &&
-        preferences_.enabled(Screen::media) && !focus_.running() && !quick_.running() &&
-        !focus_.paused() && !quick_.paused()) {
-        pausedMediaRevealAt_ = now + shapeTime + idleBeforePausedMedia;
-        compactPausedMediaAfterTimer_ = true;
-    }
     updateCaptureIndicators(now);
     updatePill(now);
     if (mediaIntroPending_ && (suppressed_ || activityCompanion() != PillMode::media)) {
@@ -2296,7 +2279,6 @@ unsigned Island::frameInterval() const {
     if (suppressed_) return timerRunning ? 1000 : 0;
     if (moving(now) || openAt_ || closeAt_ || dragging_ || timerRepeatAt_ != Clock::time_point{}) return 10;
     if (wantsAudioSpectrum()) return 33;
-    if (now < pausedMediaRevealAt_) return 10;
     if (now < countdownCompletion_.until) {
         const auto remaining = std::chrono::ceil<std::chrono::milliseconds>(countdownCompletion_.until - now);
         return static_cast<unsigned>(std::clamp(remaining, 1ms, 1000ms).count());
@@ -2315,11 +2297,7 @@ unsigned Island::frameInterval() const {
     if (wantsLyricPill()) return 50;
     if (pillMode_ == PillMode::media) {
         if (media_.playing) return animate_ && preferences_.showWaveform ? 33 : timerRunning ? tick : 0;
-        if (pillTitleVisible_ && pausedAt_ != Clock::time_point{} && preferences_.compactPause != 3) {
-            const auto compactAt = pausedAt_ + std::chrono::seconds(preferences_.pauseSeconds());
-            const auto remaining = std::max(1ms, std::chrono::ceil<std::chrono::milliseconds>(compactAt - now));
-            return static_cast<unsigned>((timerRunning ? std::min(remaining, std::chrono::milliseconds(tick)) : remaining).count());
-        }
+
     }
     return timerRunning ? tick : 0;
 }

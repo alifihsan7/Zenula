@@ -36,7 +36,7 @@ SettingsExample::SettingsExample(SettingsTest test, Feature feature, Settings co
         island_.setMedia(media_);
         break;
     case SettingsTest::pause:
-        end_ = start_ + std::chrono::seconds(std::max(3u, settings.pauseSeconds() + 2));
+        end_ = start_ + 3s;
         island_.setMedia(media_);
         playing_ = true;
         break;

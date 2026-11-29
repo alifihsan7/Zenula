@@ -788,7 +788,7 @@ std::wstring SettingsWindow::summary(Feature feature) const {
     switch (feature) {
     case Feature::media:
         return std::wstring(L"Visualizer") + onOff(settings_.showWaveform) + L" · Lyrics" + onOff(settings_.showPillLyrics) +
-            L" · " + std::array{L"Compact right away", L"Compact after 3 s", L"Compact after 5 s", L"Keeps the title"}[settings_.compactPause];
+            L" · Dot when paused";
     case Feature::timers:
         return std::to_wstring(settings_.focusMinutes()) + L" + " + std::to_wstring(settings_.breakMinutes()) + L" min × " +
             std::to_wstring(settings_.focusRounds()) + L" · " + durationText(settings_.sessionMinutes()) + L" total";
@@ -833,7 +833,8 @@ void SettingsWindow::content(Builder& b, View view) const {
                    .click = IDC_SHOW_WAVEFORM}, {tryIt(SettingsTest::waveform), toggle(IDC_SHOW_WAVEFORM)});
             b.row({.title = L"Lyrics in the pill", .detail = L"Show the current line while the Lyrics view is active.",
                    .click = IDC_PILL_LYRICS}, {tryIt(SettingsTest::lyrics), toggle(IDC_PILL_LYRICS)});
-            b.row({.title = L"Compact after pausing"}, {tryIt(SettingsTest::pause), choice(IDC_PAUSE_DELAY)});
+            b.row({.title = L"Dot when paused", .detail = L"The music pill shrinks to a dot when playback pauses."},
+                  {tryIt(SettingsTest::pause)});
             b.close();
         } else if (which == Feature::timers) {
             const int rounds = settings_.focusRounds();

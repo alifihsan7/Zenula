@@ -462,8 +462,6 @@ private:
     bool pillPlaying_ = false;
     Spectrum spectrum_{};
     Clock::time_point pausedAt_{};
-    Clock::time_point pausedMediaRevealAt_{};
-    bool compactPausedMediaAfterTimer_ = false;
     bool mediaIntroPending_ = false;
     float pillFrom_ = 0;
     float pillVelocity_ = 0;
