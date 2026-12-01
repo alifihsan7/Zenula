@@ -20,7 +20,7 @@ Zenula is not code-signed yet, so Windows may show **"Windows protected your PC"
 | --- | --- |
 | **Home** | A big clock, the next prayer, and a card for each thing that is running: music, a timer, open tasks, Drop Zone items. |
 | **Now Playing** | Cover, title, a spectrum visualizer that doubles as the seek bar, playback controls, and a source picker. Synced lyrics from [LRCLIB](https://lrclib.net) in a side panel or in the pill. |
-| **Timers** | A Quick Timer and Focus sessions (Pomodoro, Deep work, Long focus, or your own) on a session timeline, with Do Not Disturb during Focus and a recap of today's Focus. |
+| **Timers** | A Quick Timer, Focus sessions (Pomodoro, Deep work, Long focus, or your own) on a session timeline with Do Not Disturb during Focus, and an Alarm that rings once at a set time. |
 | **Scratchpad** | Notes and a task list, saved on your PC. |
 | **Drop Zone** | A shelf for files, text, and screenshots; drag them back out into any app. |
 | **System** | Brightness, audio output, per-app volume, CPU, RAM, GPU, disks, battery, network, and Bluetooth. |
@@ -30,6 +30,7 @@ Also:
 
 - Short notices (copied text, charger, low battery, connection, Caps Lock, Bluetooth) split off the pill as a bubble.
 - When music and a timer run together, one is the pill and the other a small capsule beside it.
+- A set alarm shows its time as a small pill, or as a badge beside music or a timer.
 - Camera, microphone, and screen sharing show as icons.
 - The accent follows the album artwork, Zenula blue, a color you pick, or a color per panel.
 - **Dot only** keeps the island small; hovering still opens the panel. Zenula can hide in fullscreen apps and respects Do Not Disturb.
@@ -43,7 +44,7 @@ Open Settings from the tray, from Home, or with `Zenula.exe --settings`.
 
 ## Your data
 
-Notes, tasks, and today's Focus live in `%LOCALAPPDATA%\Zenith Dot\`; settings live under `HKCU\Software\Zenith Dot`. Zenula goes online only for lyrics (LRCLIB, with the song's title and artist) and prayer times (Kemenag).
+Notes and tasks live in `%LOCALAPPDATA%\Zenith Dot\`; settings and a set alarm live under `HKCU\Software\Zenith Dot`. Zenula goes online only for lyrics (LRCLIB, with the song's title and artist) and prayer times (Kemenag).
 
 ## Build from source
 
