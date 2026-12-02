@@ -506,6 +506,25 @@ footer a { color: var(--ink); }
   .steps { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) { .num b { font-size: 34px; } }
+/* parallax: as the hero scrolls away its layers move at different speeds, and the logo in the closing card drifts.
+   Scroll-driven animations run off the scroll position itself, so there is no script and no work while the page is still. */
+@keyframes plx { to { translate: 0 var(--py); } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero { view-timeline: --hero block; }
+    .final { view-timeline: --final block; }
+    /* the page ends before the closing card can leave, so the logo settles while the card comes in */
+    .final img { --py: 36px; animation: plx linear reverse both; animation-timeline: --final; animation-range: entry; }
+  }
+  @media (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
+    /* the headline lags behind the page; the cards beside it rise ahead of it, the nearer ones faster */
+    .copy { --py: 110px; animation: plx linear both; animation-timeline: --hero; animation-range: exit; }
+    /* each arc travels with the card it leads from */
+    .arc { --py: -150px; animation: plx linear both; animation-timeline: --hero; animation-range: exit; } .arc ~ .arc { --py: -230px; }
+    .from-l { --py: -150px; animation: froml .6s .5s var(--ease) both, plx linear both; animation-timeline: auto, --hero; animation-range: normal, exit; }
+    .from-r { --py: -230px; animation: fromr .6s .58s var(--ease) both, plx linear both; animation-timeline: auto, --hero; animation-range: normal, exit; }
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
   .rv { opacity: 1; transform: none; }
