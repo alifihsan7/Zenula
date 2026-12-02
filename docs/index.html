@@ -63,8 +63,16 @@ svg.f { fill: currentColor; stroke: none; }
 .hero:not([data-wave="moving"]) .wave > * { visibility: hidden; }
 
 /* nav: links on the left, the brand in the middle, GitHub on the right */
-.nav { position: relative; z-index: 30; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 64px; }
-@media (min-width: 1024px) { .nav { height: max(64px, calc(76 * var(--u))); padding-top: calc(24 * var(--u)); } }
+/* the header stays on top while scrolling; it overlaps the hero's first --hh pixels, so the hero keeps its full-height layout */
+.site-head { --u: min(1px, 100vw / 1440, 100svh / 900); --hh: 64px; position: sticky; top: 0; z-index: 70; height: var(--hh); margin-bottom: calc(-1 * var(--hh)); border-bottom: 1px solid transparent; transition: background-color .25s, border-color .25s; }
+@media (min-width: 1024px) { .site-head { --hh: max(64px, calc(72 * var(--u))); } }
+html { scroll-padding-top: 80px; }
+.head-mark { position: absolute; top: 0; height: 8px; width: 1px; pointer-events: none; }
+.site-head.stuck { background: rgb(255 255 255 / .94); border-color: var(--line); }
+body:has(.hero[data-wave="mono"]) .site-head:not(.stuck) { filter: grayscale(1); }
+.panel { padding-top: 64px; }
+@media (min-width: 1024px) { .panel { padding-top: max(64px, calc(72 * min(1px, 100vw / 1440, 100svh / 900))); } }
+.nav { position: relative; z-index: 30; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: var(--hh); }
 .nav ul { display: none; margin: 0 0 0 -14px; padding: 0; list-style: none; gap: 4px; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 700; letter-spacing: -.03em; font-size: 22px; }
 .brand img { width: 34px; height: 34px; }
@@ -507,10 +515,9 @@ footer a { color: var(--ink); }
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="goo-blur"><feGaussianBlur in="SourceGraphic" stdDeviation="7"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10"/></filter></svg>
 
-<div class="hero" id="top" data-wave="mono">
-  <div class="panel" id="panel">
-
-    <header class="w" style="position:relative;z-index:30">
+<span class="head-mark" id="headmark" aria-hidden="true"></span>
+<header class="site-head" id="sitehead">
+  <div class="w">
       <nav class="nav in" style="--d:.05s" aria-label="Main">
         <ul><li><a class="navlink" href="#panels">Panels</a></li><li><a class="navlink" href="#details">Details</a></li><li><a class="navlink" href="#install">Install</a></li></ul>
         <button class="sweep outline menu-btn" id="menubtn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Open menu"></button>
@@ -518,7 +525,11 @@ footer a { color: var(--ink); }
         <a class="sweep outline nav-cta" href="https://github.com/alifihsan7/Zenula" aria-label="View Zenula on GitHub"><span class="lb">GitHub</span><span class="arr up" data-i="upr"></span></a>
       </nav>
       <div class="menu" id="menu" hidden><a href="#panels">Panels</a><a href="#details">Details</a><a href="#install">Install</a><a href="https://github.com/alifihsan7/Zenula">GitHub</a></div>
-    </header>
+  </div>
+</header>
+
+<div class="hero" id="top" data-wave="mono">
+  <div class="panel" id="panel">
 
     <section class="hero-main" aria-labelledby="title">
       <div class="stagebox">
@@ -668,6 +679,9 @@ $$('[data-i]').forEach(e => e.innerHTML = e.dataset.i === 'play' ? IF('play', 18
 // the twelve-scallop rosette and its tick, used in the switch's knob
 const rosette = (() => { const n = 96, pts = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, r = 20.5 + 1.6 * Math.cos(12 * a); pts.push(`${(24 + r * Math.cos(a)).toFixed(2)} ${(24 + r * Math.sin(a)).toFixed(2)}`); } return `M${pts.join('L')}Z`; })();
 $$('[data-seal]').forEach(e => e.innerHTML = `<svg viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><path d="${rosette}"/></svg><svg class="tick" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M15.5 24.5l5.8 5.8L33 18.5" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+
+/* ---------- sticky header: a background once the page has scrolled off its first pixels ---------- */
+new IntersectionObserver(([e]) => $('#sitehead').classList.toggle('stuck', !e.isIntersecting)).observe($('#headmark'));
 
 /* ---------- nav menu ---------- */
 const menuBtn = $('#menubtn'), menu = $('#menu');
