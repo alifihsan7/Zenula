@@ -282,8 +282,8 @@ h2 { margin: 0 0 12px; font-family: var(--display); font-size: clamp(30px, 4.4vw
 .hd .t { flex: 1; font-size: 17px; font-weight: 600; }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 10px; background: var(--chip); font-size: 12.5px; white-space: nowrap; }
 .seg { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--chip); }
-.seg span { flex: 1; padding: 5px 12px; border-radius: 8px; color: #c9d0d4; font-size: 12.5px; text-align: center; white-space: nowrap; }
-.seg span.on { background: color-mix(in srgb, var(--ac) 22%, #1f2628); color: color-mix(in srgb, var(--ac) 70%, #fff); }
+.seg > * { flex: 1; padding: 5px 12px; border-radius: 8px; color: #c9d0d4; font-size: 12.5px; text-align: center; white-space: nowrap; transition: background-color .2s, color .2s; }
+.seg > .on, .seg > [aria-selected="true"] { background: color-mix(in srgb, var(--ac) 22%, #1f2628); color: color-mix(in srgb, var(--ac) 70%, #fff); }
 .card { border-radius: 14px; background: var(--card); }
 .art { flex: none; border-radius: 6px; background: var(--art); transition: background .5s; }
 .bar { height: 4px; overflow: hidden; border-radius: 2px; background: rgb(255 255 255 / .1); }
@@ -358,6 +358,75 @@ h2 { margin: 0 0 12px; font-family: var(--display); font-size: clamp(30px, 4.4vw
 .cell:hover .viz i, .stage:hover .viz i { animation: eq 1s ease-in-out infinite alternate; }
 .viz i:nth-child(2n) { animation-duration: .7s !important; } .viz i:nth-child(3n) { animation-duration: 1.3s !important; }
 @keyframes eq { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
+
+/* the mockups' own controls work: tabs, presets, tasks, notes, drops, lyrics */
+:where(.isl) button { all: unset; box-sizing: border-box; cursor: pointer; }
+.isl button:focus-visible, .isl input:focus-visible, .isl textarea:focus-visible { outline: 2px solid color-mix(in srgb, var(--ac) 70%, #fff); outline-offset: 2px; }
+.seg button:not([aria-selected="true"]):hover { color: #fff; }
+.isl [hidden] { display: none !important; }
+/* the dots turn into panel icons while the pointer is on them, as in the app */
+.nav2 .ico { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 4px; color: #9aa3a8; opacity: 0; transition: opacity .2s; }
+.nav2 .ico i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; }
+.nav2 .ico i.on { background: color-mix(in srgb, var(--ac) 18%, transparent); color: color-mix(in srgb, var(--ac) 75%, #fff); }
+.nav2 .dots { transition: opacity .2s; }
+.nav2:hover .ico { opacity: 1; } .nav2:hover .dots { opacity: 0; }
+.chev { display: flex; flex-direction: column; gap: 6px; color: #9aa3a8; }
+.chev button { display: grid; place-items: center; width: 20px; height: 18px; border-radius: 5px; }
+.chev button:hover { background: rgb(255 255 255 / .08); color: #fff; }
+.pre { display: flex; gap: 0; margin-top: 12px; padding: 3px; border-radius: 11px; background: rgb(255 255 255 / .045); }
+.pre button { flex: 1; padding: 6px 0; border-radius: 8px; color: #e9eef0; font-size: 12.5px; text-align: center; transition: background-color .2s; }
+.pre button:hover { background: rgb(255 255 255 / .05); }
+.pre button[aria-pressed="true"] { background: color-mix(in srgb, var(--ac) 22%, #1f2628); color: color-mix(in srgb, var(--ac) 70%, #fff); }
+.cus { display: flex; gap: 6px; margin-top: 8px; }
+.cus span { flex: 1; padding: 5px 0; border-radius: 9px; background: var(--chip); color: #c9d0d4; font-size: 12px; text-align: center; }
+.btns button { width: 130px; padding: 8px; border-radius: 10px; background: color-mix(in srgb, var(--ac) 88%, #fff); color: #101318; font-weight: 500; text-align: center; }
+.btns button.q { width: 102px; background: rgb(255 255 255 / .065); color: #f3f5f6; }
+.note { display: block; width: 100%; resize: none; border: 0; color: #f3f5f6; font: inherit; font-size: 13px; line-height: 1.5; }
+.nfoot .chip { cursor: pointer; }
+.nfoot .chip:hover { background: color-mix(in srgb, var(--ac) 12%, #1b2022); }
+.tsum { display: flex; align-items: center; height: 24px; font-size: 13px; }
+.tsum button { padding: 3px 9px; border-radius: 8px; background: var(--chip); font-size: 12px; }
+.tbar { height: 4px; margin: 6px 0 12px; overflow: hidden; border-radius: 2px; background: rgb(255 255 255 / .12); }
+.tbar i { display: block; height: 100%; background: var(--ac); transition: width .3s var(--ease); }
+.tfield { padding: 4px; border-radius: 12px; background: var(--card); }
+.tadd { display: flex; align-items: center; gap: 10px; height: 26px; padding: 0 10px; border-radius: 8px; background: rgb(255 255 255 / .045); color: var(--ac); }
+.tadd input { flex: 1; min-width: 0; border: 0; background: none; color: #f3f5f6; font: inherit; font-size: 13px; }
+.tadd input::placeholder { color: #9aa3a8; }
+.tlist { height: 116px; margin-top: 4px; overflow-y: auto; scrollbar-width: thin; }
+.trow { display: flex; align-items: center; gap: 10px; height: 28px; padding: 0 0 0 8px; border-radius: 6px; }
+.trow:hover { background: rgb(255 255 255 / .06); }
+.trow .tk { display: grid; place-items: center; flex: none; width: 14px; height: 14px; border: 1.2px solid #9aa3a8; border-radius: 4px; }
+.trow.done .tk { border-color: var(--ac); background: var(--ac); color: #101318; }
+.trow .tx { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; }
+.trow.done .tx { color: #9aa3a8; text-decoration: line-through; }
+.trow .rm { width: 25px; height: 22px; border-radius: 6px; color: #c9d0d4; text-align: center; opacity: 0; }
+.trow:hover .rm, .trow .rm:focus-visible { opacity: 1; }
+.trow .rm:hover { background: rgb(255 255 255 / .08); }
+.tempty { padding: 4px 10px; color: #9aa3a8; }
+.tile .ty { position: absolute; top: 8px; left: 8px; padding: 1px 5px; border-radius: 5px; background: rgb(255 255 255 / .1); color: #f3f5f6; font-size: 9.5px; font-weight: 700; }
+.tile .tt { position: absolute; inset: 7px 8px 24px; overflow: hidden; color: #9aa3a8; font-size: 10.5px; line-height: 1.3; text-align: left; }
+.tile .nm { position: absolute; inset: auto 7px 4px; overflow: hidden; color: #f3f5f6; font-size: 10.5px; text-align: left; white-space: nowrap; text-overflow: ellipsis; }
+.tile .nm.mu { color: #9aa3a8; }
+.tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tile .x { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: rgb(0 0 0 / .72); color: #f3f5f6; font-size: 13px; line-height: 1; opacity: 0; transition: opacity .15s; }
+.tile:hover .x, .tile .x:focus-visible { opacity: 1; }
+.drop.hot { border-color: var(--ac); background: color-mix(in srgb, var(--ac) 11%, transparent); color: var(--ac); }
+.drop.empty { display: grid; place-items: center; align-content: center; gap: 4px; height: 120px; padding: 0; color: #9aa3a8; }
+.drop.empty b { color: #f3f5f6; font-size: 15px; font-weight: 600; }
+.hd .clr { padding: 3px 8px; border-radius: 8px; color: #9aa3a8; font-size: 12px; }
+.hd .clr:hover { background: rgb(255 255 255 / .05); }
+.npw { display: flex; gap: 14px; }
+.npw > .npm { flex: none; width: 312px; }
+.lyr { flex: 1; min-width: 0; padding-left: 14px; border-left: 1px solid rgb(255 255 255 / .07); }
+.lyr .lh { display: flex; align-items: flex-start; gap: 8px; margin: 2px 0 10px; }
+.lyr .lh b { display: block; font-size: 14px; }
+.lyr .dly { display: flex; align-items: center; gap: 4px; font-size: 11px; }
+.lyr .dly button { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: var(--chip); }
+.lyr p { margin: 0; }
+.lyr p button { display: block; padding: 2px 0; color: #747d82; font-size: 13.5px; font-weight: 600; line-height: 1.3; text-align: left; transition: color .2s; }
+.lyr p button:hover { color: #c9d0d4; }
+.lyr p button.cur { color: #fff; }
+.ctl .ly[aria-pressed="true"] { background: color-mix(in srgb, var(--ac) 22%, #1f2628); color: var(--ac); }
 
 /* small things */
 .stage { position: relative; display: grid; place-items: center; height: 176px; margin: auto 0 0; overflow: hidden; border-radius: 18px; background: radial-gradient(110% 90% at 50% 0%, #f2f8ff, #fafcff 70%); }
@@ -512,7 +581,7 @@ footer a { color: var(--ink); }
 
 <main class="w">
   <section class="s" id="panels">
-    <div class="sh split rv"><h2>Seven panels, one hover away.</h2><p>Each panel below follows the app's real layout at its real size, filled with made-up data. Show the ones you use, in the order you like.</p></div>
+    <div class="sh split rv"><h2>Seven panels, one hover away.</h2><p>Each panel below follows the app's real layout at its real size, filled with made-up data. Their tabs and buttons work: switch Timers to Focus or Alarm, tick off tasks, open the lyrics, or drop a file on the Drop Zone. In the app, you show the panels you use, in the order you like.</p></div>
     <div class="bento" id="bento"></div>
   </section>
 
@@ -581,7 +650,7 @@ const P = {
   tray: 'M12 4v10M8 10l4 4 4-4M4 15v4h16v-4', chip: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4', moon: 'M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z',
   pin: 'M9 3h6M10 3v6l-3 4h10l-3-4V3M12 13v8', gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
   sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5',
-  vol: 'M4 9h4l5-4v14l-5-4H4zM16.5 9a4 4 0 0 1 0 6', down: 'M7 10l5 5 5-5', bat: 'M3 8h15v8H3zM21 11v2', wifi: 'M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01',
+  vol: 'M4 9h4l5-4v14l-5-4H4zM16.5 9a4 4 0 0 1 0 6', down: 'M7 10l5 5 5-5', up: 'M7 14l5-5 5 5', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', check: 'M5 12.5l4.5 4.5L19 7.5', bat: 'M3 8h15v8H3zM21 11v2', wifi: 'M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01',
   bt: 'M7 7l10 10-5 4V3l5 4L7 17', copy: 'M9 9h10v10H9zM5 15V5h10', plug: 'M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0zM12 16v5', caps: 'M12 4l7 8h-4v5H9v-5H5zM9 20h6', lyr: 'M4 6h11M4 11h11M4 16h7M19 4v11M19 15a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
   bell: 'M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4', target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8M12 12h.01',
   upr: 'M7 17L17 7M8 7h9v9', right: 'M5 12h14M13 6l6 6-6 6', dl: 'M12 4v11M7 10l5 5 5-5M5 20h14', menu: 'M4 7h16M4 12h16M4 17h16', x: 'M6 6l12 12M18 6L6 18',
@@ -834,40 +903,68 @@ waxFront.addEventListener('pointerleave', () => { wax.classList.remove('lift'); 
 $$('.viz[data-n]').forEach(v => v.innerHTML = bars(+v.dataset.n));
 const seekH = Array.from({ length: 46 }, (_, i) => 30 + Math.round(70 * Math.abs(Math.sin(i * .83) * Math.cos(i * .29) + .15 * Math.sin(i * 2.1))));
 const seek = pos => `<div class="seek">${seekH.map((h, i) => `<i class="${i < pos * 46 ? 'on' : ''}" style="height:${Math.min(100, h)}%"></i>`).join('')}<b style="left:${pos * 100}%"></b></div>`;
-const now = new Date(), two = n => String(n).padStart(2, '0');
+// every mockup shows the same made-up moment, 09:31 today, so the panels agree with each other
+const two = n => String(n).padStart(2, '0');
+const NOW = 9 * 60 + 31, hm = m => `${two(Math.floor(m / 60) % 24)}:${two(m % 60)}`;
+const today = (() => { const d = new Date(); return `${d.toLocaleDateString('en-GB', { weekday: 'long' })}, ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'long' })}`; })();
+const chev = (k, up) => `<button type="button" data-step="${k}" data-by="${up ? 1 : -1}" aria-label="${up ? 'More' : 'Less'}">${I(up ? 'up' : 'down', 13)}</button>`;
+// Focus presets from the app (settings.hpp): focus, break, rounds; the last break is three times as long, up to 30 minutes
+const RHYTHMS = [[25, 5, 4], [50, 10, 3], [90, 20, 2], [40, 8, 4]];
+const LYRICS = ['We hung the lights along the harbor wall', 'and counted boats until the tide came in', 'Paper lanterns drifting past the pier', 'nobody asked us when the night would end', 'so we stayed until the morning'];
 const V = {
   home: { w: 372, html: `
     <div class="r"><img src="zenula.svg" alt="" width="28" height="28"><span class="g"></span><span class="chip" style="padding:6px 10px">Dot only <span class="sw"></span></span><span class="sq">${I('gear', 15)}</span></div>
-    <div class="r" style="align-items:flex-end;margin:12px 0 4px"><div class="g"><div class="clock tn">${two(now.getHours())}:${two(now.getMinutes())}</div><div class="mu s12" style="margin-top:6px">Sunday, 15 November · WIB</div></div>
+    <div class="r" style="align-items:flex-end;margin:12px 0 4px"><div class="g"><div class="clock tn">${hm(NOW)}</div><div class="mu s12" style="margin-top:6px">${today} · WIB</div></div>
       <div style="text-align:right"><div style="font-size:16px;font-weight:600">Dzuhur</div><div class="s12" style="color:var(--ac)">in 2h 7m · 11:38</div><div class="mu s12">Kab. Bandung</div></div></div>
     <div class="card hc"><span class="art" style="width:46px;height:46px"></span><div class="g"><div class="el" style="font-weight:600">Paper Lanterns</div><div class="mu s12 el">Kiyo &amp; The Low Tide · Spotify</div><div class="bar" style="margin-top:7px;width:92%"><i style="width:58%"></i></div></div><span class="sq">${IF('pause', 13)}</span></div>
     <div class="card hc"><span class="sq" style="background:none;color:var(--ac)">${I('tray', 20)}</span><div class="g"><div style="font-weight:600">Drop Zone</div><div class="mu s12">5 items</div></div></div>` },
-  np: { w: 344, html: `
+  np: { w: 344, wide: 640, html: `
+    <div class="npw"><div class="npm">
     <div class="hd"><span class="t">Now Playing</span><span class="chip"><span class="green"></span>Spotify</span></div>
     <div class="r" style="gap:12px"><span class="art" style="width:58px;height:58px"></span><div class="g"><div class="el" style="font-size:18px;font-weight:600">Paper Lanterns</div><div class="mu s12 el">Kiyo &amp; The Low Tide · Harbor Lights</div></div></div>
     ${seek(.62)}<div class="r mono"><span>2:40</span><span class="g"></span><span>4:09</span></div>
-    <div class="ctl"><span>${IF('prev', 16)}</span><span class="pl">${IF('pause', 16)}</span><span>${IF('next', 16)}</span><span class="sq ly">${I('lyr', 16)}</span></div>` },
+    <div class="ctl"><span>${IF('prev', 16)}</span><span class="pl">${IF('pause', 16)}</span><span>${IF('next', 16)}</span><button type="button" class="sq ly" data-lyrics aria-pressed="false" aria-label="Show lyrics">${I('lyr', 16)}</button></div>
+    </div><div class="lyr" hidden>
+      <div class="lh"><div class="g"><b>Lyrics</b><span class="mu s11">Click a line to seek</span></div><div class="dly"><span class="mu">Delay</span><button type="button" data-delay="-1" aria-label="Earlier">${I('minus', 11)}</button><span class="tn" data-delay-v>0.0 s</span><button type="button" data-delay="1" aria-label="Later">${I('plus', 11)}</button></div></div>
+      ${LYRICS.map((l, i) => `<p><button type="button" class="${i === 1 ? 'cur' : ''}" data-line>${l}</button></p>`).join('')}
+    </div></div>` },
   timers: { w: 368, html: `
-    <div class="hd"><span class="t">Timers</span><div class="seg" style="width:240px"><span class="on">Timer</span><span>Focus</span><span>Alarm</span></div></div>
-    <div class="dig tn"><span>24</span><em>:</em><span>12</span></div>
-    <div class="s12" style="text-align:center;color:var(--ac);margin-top:8px">Timer · running</div>
-    <div class="tl"><i style="width:3%"></i><b style="left:3%"></b></div>
-    <div class="r mu s11" style="margin-top:6px"><span>started 09:31</span><span class="g"></span><span>ends 09:55</span></div>
-    <div class="btns"><span>Pause</span><span class="q">Reset</span></div>` },
+    <div class="hd"><span class="t">Timers</span><div class="seg" style="width:240px" role="tablist">${['Timer', 'Focus', 'Alarm'].map((t, i) => `<button type="button" role="tab" data-tab="${t}" aria-selected="${!i}">${t}</button>`).join('')}</div></div>
+    <div data-pane="Timer"><div data-trun>
+      <div class="dig tn"><span data-rmin>24</span><em>:</em><span data-rsec>12</span></div>
+      <div class="s12" style="text-align:center;color:var(--ac);margin-top:8px" data-tstat>Timer · running</div>
+      <div class="tl"><i style="width:3%"></i><b style="left:3%"></b></div>
+      <div class="r mu s11" style="margin-top:6px"><span>started ${hm(NOW)}</span><span class="g"></span><span data-tend>ends ${hm(NOW + 25)}</span></div>
+      <div class="btns"><button type="button" data-run>Pause</button><button type="button" class="q" data-reset>Reset</button></div></div>
+      <div data-tidle hidden>
+        <div class="dig tn"><div class="chev">${chev('t', 1)}${chev('t', 0)}</div><span data-tmin>25</span><em>:</em><span data-tsec>00</span><div class="chev">${chev('s', 1)}${chev('s', 0)}</div></div>
+        <div class="pre">${[1, 5, 10, 25].map(m => `<button type="button" data-tpre="${m}" aria-pressed="${m === 25}">${m} min</button>`).join('')}</div>
+        <div class="btns"><button type="button" data-tstart>Start</button></div></div></div>
+    <div data-pane="Focus" hidden>
+      <div class="dig tn"><span data-fmin>25</span><em>:</em><span>00</span></div>
+      <div class="mu s12" style="text-align:center;margin-top:6px" data-fplan></div>
+      <div class="pre">${RHYTHMS.map((r, i) => `<button type="button" data-rhythm="${i}" aria-pressed="${!i}">${i === 3 ? 'Custom' : `${r[0]} + ${r[1]}`}</button>`).join('')}</div>
+      <div class="cus" data-fcus hidden><span>40m focus</span><span>8m break</span><span>4 rounds</span></div>
+      <div class="btns"><button type="button">Start</button></div></div>
+    <div data-pane="Alarm" hidden>
+      <div class="dig tn"><div class="chev">${chev('h', 1)}${chev('h', 0)}</div><span data-ah>07</span><em>:</em><span data-am>00</span><div class="chev">${chev('m', 1)}${chev('m', 0)}</div></div>
+      <div class="s12" style="text-align:center;margin-top:6px" data-ain></div>
+      <div class="btns"><button type="button" data-aset style="width:140px">Set alarm</button></div></div>` },
   notes: { w: 372, html: `
-    <div class="hd"><span class="t">Scratchpad</span><div class="seg" style="width:128px"><span class="on">Notes</span><span>Tasks</span></div></div>
-    <div class="card note">Groceries: oat milk, eggs, coffee beans<br>Call Rina back about the venue<br>Idea: a timer chime for tea</div>
-    <div class="nfoot"><span class="mu s12">22 words · Saved</span><span class="g"></span><span class="chip">Copy</span><span class="chip">Clear</span></div>` },
+    <div class="hd"><span class="t">Scratchpad</span><div class="seg" style="width:128px" role="tablist">${['Notes', 'Tasks'].map((t, i) => `<button type="button" role="tab" data-tab="${t}" aria-selected="${!i}">${t}</button>`).join('')}</div></div>
+    <div data-pane="Notes">
+      <textarea class="card note" rows="5" spellcheck="false" aria-label="Note">Groceries: oat milk, eggs, coffee beans
+Call Rina back about the venue
+Idea: a timer chime for tea</textarea>
+      <div class="nfoot"><span class="mu s12" data-words></span><span class="g"></span><button type="button" class="chip" data-copy>Copy</button><button type="button" class="chip" data-clear>Clear</button></div></div>
+    <div data-pane="Tasks" hidden>
+      <div class="tsum"><span class="g" data-tsum></span><button type="button" data-tclear>Clear done</button></div>
+      <div class="tbar"><i data-tbar></i></div>
+      <div class="tfield"><label class="tadd">${I('plus', 13)}<input type="text" placeholder="Add a task" aria-label="Add a task" maxlength="80"></label><div class="tlist" data-tlist></div></div></div>` },
   drop: { w: 372, html: `
-    <div class="hd"><span class="t">Drop Zone</span><span class="mu s12">5 items</span><span class="mu s12" style="margin-left:6px">Clear all</span></div>
-    <div class="tiles">
-      <div class="tile" style="background:linear-gradient(160deg,#eef2ff,#c9c3ff)"><div style="position:absolute;inset:8px 8px 22px;border-radius:4px;background:#fff;box-shadow:0 0 0 1px #d6d2ff"><div style="height:6px;margin:6px;border-radius:2px;background:#8b7cf6"></div><div style="height:4px;margin:4px 6px;border-radius:2px;background:#ddd"></div><div style="height:4px;margin:4px 6px;width:50%;border-radius:2px;background:#ddd"></div></div><span class="lb">Capture 1.png</span></div>
-      <div class="tile" style="background:radial-gradient(circle at 68% 34%,#ffe0a8 0 13%,transparent 14%),linear-gradient(180deg,#f2a06b,#5b2b6e)"><span class="lb">sunset.jpg</span></div>
-      <div class="tile"><div><span class="badge">PDF</span>Invoice-0412</div></div>
-      <div class="tile" style="padding:8px;place-items:start;text-align:left;font-size:11px;line-height:1.3;color:#e3e8ea">“standup moved to 10, room B”</div>
-      <div class="tile"><div><span class="badge" style="background:var(--amber)">ZIP</span>assets.zip</div></div>
-    </div>
-    <div class="drop">Drop more here</div>` },
+    <div class="hd"><span class="t">Drop Zone</span><span class="mu s12" data-dcount style="flex:1"></span><button type="button" class="clr" data-dclear>Clear all</button></div>
+    <div class="tiles" data-tiles></div>
+    <div class="drop" data-dfield></div>` },
   sys: { w: 516, html: `
     <div class="hd"><span class="t">System</span><span class="mu s12">Do Not Disturb</span><span class="chip" style="color:var(--ac)">On</span></div>
     <div class="sys">
@@ -896,6 +993,7 @@ const V = {
     </div>` }
 };
 const ORDER = ['home', 'np', 'timers', 'notes', 'drop', 'sys', 'prayer'];
+const NAVI = { home: 'home', np: 'music', timers: 'timer', notes: 'pen', drop: 'tray', sys: 'chip', prayer: 'moon' };
 const CELLS = [
   ['np', 's5', 'Now Playing', 'Cover, a spectrum visualizer that doubles as the seek bar, and synced lyrics from LRCLIB.'],
   ['prayer', 's7', 'Prayer', 'Official SIHAT Kemenag times for 517 regencies and cities, on a day arc, with reminders on time or a few minutes early.'],
@@ -906,7 +1004,7 @@ const CELLS = [
   ['drop', 's5', 'Drop Zone', 'A shelf for files, text and screenshots. Drag them back out into any app.']
 ];
 $('#bento').innerHTML = CELLS.map(([k, cls, t, d], i) => `<div class="cell ${cls} rv" id="cell-${k}" style="--d:${(i % 3) * .08}s"><h3>${t}</h3><p>${d}</p><div class="fit"><div class="isl" style="width:${V[k].w}px">
-  <div class="nav2"><div class="dots">${ORDER.map(o => `<i class="${o === k ? 'on' : ''}"></i>`).join('')}</div><span class="pin">${I('pin', 14)}</span></div>${V[k].html}</div></div></div>`).join('');
+  <div class="nav2"><div class="dots">${ORDER.map(o => `<i class="${o === k ? 'on' : ''}"></i>`).join('')}</div><div class="ico" aria-hidden="true">${ORDER.map(o => `<i class="${o === k ? 'on' : ''}">${I(NAVI[o], 14)}</i>`).join('')}</div><span class="pin">${I('pin', 14)}</span></div>${V[k].html}</div></div></div>`).join('');
 
 // place the prayer dots on the day arc
 $$('[data-arc]').forEach(svg => {
@@ -924,6 +1022,133 @@ function fitAll() {
 fitAll();
 document.fonts.ready.then(fitAll);
 addEventListener('resize', () => { fitAll(); gooFit(); });
+
+/* ---------- the mockups' controls behave like the app's; nothing here runs on a timer ---------- */
+const bento = $('#bento'), cellOf = k => $(`#cell-${k} .isl`);
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const span = m => m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}` : `${m}m`;
+const setTab = (isl, t) => {
+  isl.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === t));
+  isl.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== t);
+  fitAll();
+};
+
+// Timers: Timer runs, pauses, resets to the idle view; Focus shows each preset's plan; Alarm sets and cancels
+const T = cellOf('timers'), q = s => T.querySelector(s);
+let tMin = 25, tSec = 0, alarmH = 7, alarmM = 0, alarmOn = false;
+const pick = (sel, on) => T.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', on(b)));
+const showTimer = () => { q('[data-tmin]').textContent = two(tMin); q('[data-tsec]').textContent = two(tSec); pick('[data-tpre]', b => +b.dataset.tpre === tMin && !tSec); };
+const showFocus = i => {
+  const [f, b, r] = RHYTHMS[i];
+  q('[data-fmin]').textContent = two(f);
+  q('[data-fplan]').textContent = `${r} ${r === 1 ? 'round' : 'rounds'} · ends ${hm(NOW + r * f + (r - 1) * b + Math.min(3 * b, 30))}`;
+  pick('[data-rhythm]', x => +x.dataset.rhythm === i);
+  q('[data-fcus]').hidden = i !== 3; fitAll();
+};
+const showAlarm = () => {
+  q('[data-ah]').textContent = two(alarmH); q('[data-am]').textContent = two(alarmM);
+  const left = ((alarmH * 60 + alarmM - NOW) % 1440 + 1440) % 1440 || 1440, ain = q('[data-ain]'), set = q('[data-aset]');
+  ain.textContent = `${alarmOn ? 'Rings in' : 'in'} ${span(left)}`;
+  ain.style.color = alarmOn ? 'var(--ac)' : '#9aa3a8';
+  set.textContent = alarmOn ? 'Cancel' : 'Set alarm'; set.classList.toggle('q', alarmOn);
+};
+showFocus(0); showAlarm();
+
+// Scratchpad: the note counts its words; tasks tick, strike through, add and go
+const SP = cellOf('notes'), note = SP.querySelector('textarea');
+const words = () => SP.querySelector('[data-words]').textContent = `${(note.value.match(/\S+/g) || []).length} words · Saved`;
+note.addEventListener('input', words); words();
+let tasks = [['Book the dentist', true], ['Send the venue deposit', false], ['Water the plants', true], ['Draft the newsletter', false], ['Return the library books', false]];
+const showTasks = () => {
+  const done = tasks.filter(t => t[1]).length;
+  SP.querySelector('[data-tsum]').textContent = !tasks.length ? '0 tasks' : done === tasks.length ? 'All done' : `${done} of ${tasks.length} done`;
+  SP.querySelector('[data-tsum]').style.color = !tasks.length ? '#9aa3a8' : done === tasks.length ? 'var(--ac)' : '';
+  SP.querySelector('[data-tclear]').hidden = !done;
+  SP.querySelector('[data-tbar]').style.width = `${tasks.length ? 100 * done / tasks.length : 0}%`;
+  SP.querySelector('[data-tlist]').innerHTML = tasks.length ? tasks.map(([t, d], i) => `<div class="trow${d ? ' done' : ''}"><button type="button" class="r g" data-tick="${i}" aria-pressed="${d}"><span class="tk">${d ? I('check', 11, 2.6) : ''}</span><span class="tx">${esc(t)}</span></button><button type="button" class="rm" data-tdel="${i}" aria-label="Remove ${esc(t)}">×</button></div>`).join('') : '<div class="tempty">No tasks yet</div>';
+};
+SP.querySelector('.tadd input').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !e.target.value.trim()) return;
+  tasks.push([e.target.value.trim(), false]); e.target.value = ''; showTasks();
+  const l = SP.querySelector('[data-tlist]'); l.scrollTop = l.scrollHeight;
+});
+showTasks();
+
+// Drop Zone: tiles drawn like the app's; real files and text dropped here stay in this tab only
+const D = cellOf('drop');
+let drops = [
+  { name: 'Capture 1.png', art: 'linear-gradient(160deg,#eef2ff,#cfe3f7)' },
+  { name: 'sunset.jpg', art: 'radial-gradient(circle at 68% 34%,#ffe0a8 0 13%,transparent 14%),linear-gradient(180deg,#f2a06b,#5b2b6e)' },
+  { name: 'Invoice-0412.pdf' },
+  { text: 'standup moved to 10, room B' },
+  { name: 'assets.zip' }
+];
+const ext = n => { const i = n.lastIndexOf('.'); return i > 0 && n.length - i - 1 <= 4 ? n.slice(i + 1).toUpperCase() : 'FILE'; };
+const tile = (d, i) => `<div class="tile"${d.art ? ` style="background:${d.art}"` : ''}>${d.src ? `<img src="${d.src}" alt="">` : ''}${d.text ? `<span class="tt">${esc(d.text)}</span><span class="nm mu">Text</span>` : `${d.art || d.src ? '' : `<span class="ty">${ext(d.name)}</span>`}<span class="nm"${d.art || d.src ? ' style="inset:auto 0 0;padding:3px 7px;background:rgb(0 0 0 / .55)"' : ''}>${esc(d.name)}</span>`}<button type="button" class="x" data-ddel="${i}" aria-label="Remove ${esc(d.name || 'text')}">×</button></div>`;
+const showDrops = () => {
+  const n = drops.length, field = D.querySelector('[data-dfield]');
+  D.querySelector('[data-dcount]').textContent = n ? `${n} ${n === 1 ? 'item' : 'items'}` : '';
+  D.querySelector('[data-dclear]').hidden = !n;
+  D.querySelector('[data-tiles]').innerHTML = drops.slice(0, 8).map(tile).join('');
+  D.querySelector('[data-tiles]').hidden = !n;
+  field.classList.toggle('empty', !n);
+  field.innerHTML = n ? 'Drop more here' : `${I('tray', 20)}<b>Drop files or text here</b><span class="s11">Kept until you clear them</span>`;
+  fitAll();
+};
+const dropField = D.querySelector('[data-dfield]');
+['dragenter', 'dragover'].forEach(t => D.addEventListener(t, e => { e.preventDefault(); if (!dropField.classList.contains('hot')) { dropField.classList.add('hot'); dropField.innerHTML = drops.length ? 'Release to add' : `${I('tray', 20)}<b>Release to add</b>`; } }));
+D.addEventListener('dragleave', e => { if (!D.contains(e.relatedTarget)) showDrops(); });
+D.addEventListener('drop', e => {
+  e.preventDefault();
+  const files = [...e.dataTransfer.files], text = e.dataTransfer.getData('text/plain');
+  files.forEach(f => drops.unshift({ name: f.name, src: f.type.startsWith('image/') ? URL.createObjectURL(f) : '' }));
+  if (!files.length && text.trim()) drops.unshift({ text: text.trim().slice(0, 140) });
+  dropField.classList.remove('hot'); showDrops();
+});
+showDrops();
+
+// Now Playing: the lyrics button opens the side panel, as wide as the app's
+const NP = cellOf('np');
+let delay = 0;
+
+bento.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const isl = b.closest('.isl'), d = b.dataset;
+  if (d.tab) return setTab(isl, d.tab);
+  // timers
+  if ('run' in d) { const paused = b.textContent === 'Pause'; b.textContent = paused ? 'Resume' : 'Pause'; q('[data-tstat]').textContent = `Timer · ${paused ? 'paused' : 'running'}`; q('[data-tend]').textContent = paused ? 'paused' : `ends ${hm(NOW + +(b.dataset.len || 25))}`; return; }
+  if ('reset' in d || 'tstart' in d) { q('[data-trun]').hidden = 'reset' in d; q('[data-tidle]').hidden = !('reset' in d); q('[data-run]').textContent = 'Pause'; q('[data-tstat]').textContent = 'Timer · running'; const len = 'reset' in d ? 25 : tMin + (tSec ? 1 : 0); if ('tstart' in d) { q('[data-rmin]').textContent = two(tMin); q('[data-rsec]').textContent = two(tSec); } q('[data-tend]').textContent = `ends ${hm(NOW + len)}`; q('[data-run]').dataset.len = len; showTimer(); return fitAll(); }
+  if (d.tpre) { tMin = +d.tpre; tSec = 0; return showTimer(); }
+  if (d.rhythm) return showFocus(+d.rhythm);
+  if (d.step) {
+    const by = +d.by;
+    if (d.step === 't') tMin = Math.min(99, Math.max(0, tMin + by));
+    if (d.step === 's') tSec = (tSec + by + 60) % 60;
+    if (d.step === 'h') alarmH = (alarmH + by + 24) % 24;
+    if (d.step === 'm') alarmM = (alarmM + by + 60) % 60;
+    if (d.step === 't' || d.step === 's') { if (!tMin && !tSec) tSec = 1; return showTimer(); }
+    return showAlarm();
+  }
+  if ('aset' in d) { alarmOn = !alarmOn; return showAlarm(); }
+  // scratchpad
+  if ('copy' in d) { navigator.clipboard?.writeText(note.value).then(() => { b.textContent = 'Copied'; b.addEventListener('blur', () => b.textContent = 'Copy', { once: true }); }, () => {}); return; }
+  if ('clear' in d) { note.value = ''; words(); return note.focus(); }
+  if (d.tick) { tasks[+d.tick][1] = !tasks[+d.tick][1]; return showTasks(); }
+  if (d.tdel) { tasks.splice(+d.tdel, 1); return showTasks(); }
+  if ('tclear' in d) { tasks = tasks.filter(t => !t[1]); return showTasks(); }
+  // drop zone
+  if (d.ddel) { drops.splice(+d.ddel, 1); return showDrops(); }
+  if ('dclear' in d) { drops = []; return showDrops(); }
+  // now playing
+  if ('lyrics' in d) {
+    const open = b.getAttribute('aria-pressed') !== 'true';
+    b.setAttribute('aria-pressed', open); b.setAttribute('aria-label', open ? 'Hide lyrics' : 'Show lyrics');
+    NP.querySelector('.lyr').hidden = !open; NP.style.width = `${open ? V.np.wide : V.np.w}px`;
+    return fitAll();
+  }
+  if ('line' in d) { NP.querySelectorAll('[data-line]').forEach(x => x.classList.toggle('cur', x === b)); return; }
+  if (d.delay) { delay = Math.round((delay + 0.1 * d.delay) * 10) / 10; NP.querySelector('[data-delay-v]').textContent = `${delay.toFixed(1)} s`; }
+});
 
 /* ---------- reveal on scroll ---------- */
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }), { threshold: .12, rootMargin: '0px 0px -40px 0px' });
