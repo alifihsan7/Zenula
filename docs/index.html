@@ -24,6 +24,16 @@
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
+/* big monitors: the whole design scales up instead of leaving a 1440px strip in the middle of the screen.
+   The steps need both width and height, so short ultrawide screens don't zoom past what fits.
+   Zoom also enlarges vw and svh, so every viewport unit below is divided by --z to keep meaning the real window. */
+:root { --z: 1; }
+@media (min-width: 1800px) and (min-height: 880px) { :root { --z: 1.2; } }
+@media (min-width: 2200px) and (min-height: 1050px) { :root { --z: 1.4; } }
+@media (min-width: 2500px) and (min-height: 1200px) { :root { --z: 1.6; } }
+@media (min-width: 3200px) and (min-height: 1500px) { :root { --z: 2; } }
+@media (min-width: 3800px) and (min-height: 1800px) { :root { --z: 2.4; } }
+html { zoom: var(--z); }
 body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.55 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
 a { color: var(--blue-deep); }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
@@ -52,8 +62,8 @@ svg.f { fill: currentColor; stroke: none; }
 .navlink:hover, .navlink:focus-visible { background: var(--tint); color: var(--blue-deep); }
 
 /* ---------- hero ---------- */
-.hero { position: relative; z-index: 0; display: flex; min-height: 100svh; }
-.panel { --u: min(1px, 100cqi / 1440, 100svh / 900); --uc: max(var(--u), .82px); container-type: inline-size; position: relative; display: flex; flex: 1; flex-direction: column; min-height: 100svh; overflow: clip; background: #fff; }
+.hero { position: relative; z-index: 0; display: flex; min-height: calc(100svh / var(--z)); }
+.panel { --u: min(1px, 100cqi / 1440, 100svh / var(--z) / 900); --uc: max(var(--u), .82px); container-type: inline-size; position: relative; display: flex; flex: 1; flex-direction: column; min-height: calc(100svh / var(--z)); overflow: clip; background: #fff; }
 .hero[data-wave="mono"] > .panel { filter: grayscale(1); }
 
 .wave { --wx: 50%; --wy: 50%; --r0: 0px; --r1: 0px; --band: 0; position: absolute; inset: 0; z-index: 60; pointer-events: none; }
@@ -64,14 +74,14 @@ svg.f { fill: currentColor; stroke: none; }
 
 /* nav: links on the left, the brand in the middle, GitHub on the right */
 /* the header stays on top while scrolling; it overlaps the hero's first --hh pixels, so the hero keeps its full-height layout */
-.site-head { --u: min(1px, 100vw / 1440, 100svh / 900); --hh: 64px; position: sticky; top: 0; z-index: 70; height: var(--hh); margin-bottom: calc(-1 * var(--hh)); border-bottom: 1px solid transparent; transition: background-color .25s, border-color .25s; }
+.site-head { --u: min(1px, 100vw / var(--z) / 1440, 100svh / var(--z) / 900); --hh: 64px; position: sticky; top: 0; z-index: 70; height: var(--hh); margin-bottom: calc(-1 * var(--hh)); border-bottom: 1px solid transparent; transition: background-color .25s, border-color .25s; }
 @media (min-width: 1024px) { .site-head { --hh: max(64px, calc(72 * var(--u))); } }
 html { scroll-padding-top: 80px; }
 .head-mark { position: absolute; top: 0; height: 8px; width: 1px; pointer-events: none; }
 .site-head.stuck { background: rgb(255 255 255 / .94); border-color: var(--line); }
 body:has(.hero[data-wave="mono"]) .site-head:not(.stuck) { filter: grayscale(1); }
 .panel { padding-top: 64px; }
-@media (min-width: 1024px) { .panel { padding-top: max(64px, calc(72 * min(1px, 100vw / 1440, 100svh / 900))); } }
+@media (min-width: 1024px) { .panel { padding-top: max(64px, calc(72 * min(1px, 100vw / var(--z) / 1440, 100svh / var(--z) / 900))); } }
 .nav { position: relative; z-index: 30; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: var(--hh); }
 .nav ul { display: none; margin: 0 0 0 -14px; padding: 0; list-style: none; gap: 4px; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 700; letter-spacing: -.03em; font-size: 22px; }
@@ -257,7 +267,7 @@ section.s { padding: 112px 0 0; }
 .sh { max-width: 640px; margin: 0 auto 44px; text-align: center; }
 .sh.split { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: end; max-width: none; text-align: left; }
 .sh.left { margin-left: 0; text-align: left; }
-h2 { margin: 0 0 12px; font-family: var(--display); font-size: clamp(30px, 4.4vw, 50px); font-weight: 700; line-height: 1.02; letter-spacing: -.04em; }
+h2 { margin: 0 0 12px; font-family: var(--display); font-size: clamp(30px, 4.4vw / var(--z), 50px); font-weight: 700; line-height: 1.02; letter-spacing: -.04em; }
 .sh p { margin: 0; color: var(--body); font-size: 16.5px; }
 .rv { opacity: 0; transform: translateY(24px); transition: opacity .7s, transform .8s var(--ease); transition-delay: var(--d, 0s); }
 .rv.on { opacity: 1; transform: none; }
@@ -763,10 +773,11 @@ const hero = $('#top'), wave = $('#wave'), sw = $('#switch'), FEATHER = 110;
 const targets = $$('[data-reach]').map(el => ({ el, reached: false, c: null }));
 let progress = 0, on = false, frame = 0, geo = { x: 0, y: 0, max: 0 };
 function measure() {
-  const r = hero.getBoundingClientRect(), b = sw.getBoundingClientRect();
-  const x = b.left + b.width / 2 - r.left, y = b.top + b.height / 2 - r.top;
-  geo = { x, y, max: Math.max(Math.hypot(x, y), Math.hypot(r.width - x, y), Math.hypot(x, r.height - y), Math.hypot(r.width - x, r.height - y)) + FEATHER };
-  targets.forEach(t => { const e = t.el.getBoundingClientRect(); t.c = e.width ? { x: e.left + e.width / 2 - r.left, y: e.top + e.height / 2 - r.top } : null; });
+  // measurements come in screen pixels; the wave is drawn in page pixels, which the big-monitor zoom enlarges
+  const z = hero.currentCSSZoom || 1, r = hero.getBoundingClientRect(), b = sw.getBoundingClientRect();
+  const x = (b.left + b.width / 2 - r.left) / z, y = (b.top + b.height / 2 - r.top) / z, w = r.width / z, h = r.height / z;
+  geo = { x, y, max: Math.max(Math.hypot(x, y), Math.hypot(w - x, y), Math.hypot(x, h - y), Math.hypot(w - x, h - y)) + FEATHER };
+  targets.forEach(t => { const e = t.el.getBoundingClientRect(); t.c = e.width ? { x: (e.left + e.width / 2 - r.left) / z, y: (e.top + e.height / 2 - r.top) / z } : null; });
 }
 function paint(v) {
   progress = v;
@@ -799,7 +810,7 @@ let drag = null, dragEnded = false;
 sw.addEventListener('pointerdown', e => { if (e.button === 0) drag = { x: e.clientX, from: progress, moved: false, id: e.pointerId }; });
 sw.addEventListener('pointermove', e => {
   if (!drag) return;
-  const dx = e.clientX - drag.x;
+  const dx = (e.clientX - drag.x) / (sw.currentCSSZoom || 1);
   if (!drag.moved) { if (Math.abs(dx) < 5) return; drag.moved = true; sw.setPointerCapture(drag.id); sw.dataset.drag = ''; cancelAnimationFrame(frame); measure(); hero.classList.add('touched'); }
   const v = Math.min(1, Math.max(0, drag.from + dx / (.91 * parseFloat(getComputedStyle(sw).fontSize))));
   sw.style.setProperty('--kx', v * .91 + 'em'); paint(v);
@@ -823,9 +834,10 @@ $$('.kin').forEach(root => {
   let centres = [], raf = 0, radius = 0;
   const lock = () => {
     root.dataset.locked = 'false'; chars.forEach(c => c.style.width = '');
-    const ws = chars.map(c => c.getBoundingClientRect().width);
+    // widths are written back as page pixels, so undo the big-monitor zoom on the screen measurement
+    const ws = chars.map(c => c.getBoundingClientRect().width / (c.currentCSSZoom || 1));
     chars.forEach((c, i) => c.style.width = ws[i] + 'px'); root.dataset.locked = 'true';
-    radius = parseFloat(getComputedStyle(root).fontSize) * 1.15;
+    radius = parseFloat(getComputedStyle(root).fontSize) * 1.15 * (root.currentCSSZoom || 1);
   };
   const measureChars = () => centres = chars.map(c => { const b = c.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
   document.fonts.ready.then(lock);
@@ -916,14 +928,14 @@ cards.forEach((c, i) => {
   c.addEventListener('pointerdown', e => { if (isTop() && e.button === 0) d = { x: e.clientX, base: c.style.transform, moved: false, id: e.pointerId }; });
   c.addEventListener('pointermove', e => {
     if (!d) return;
-    const dx = e.clientX - d.x;
+    const dx = (e.clientX - d.x) / (c.currentCSSZoom || 1);
     if (!d.moved) { if (Math.abs(dx) < 5) return; d.moved = dragged = true; c.setPointerCapture(d.id); c.dataset.drag = ''; lifted = false; c.classList.remove('lift'); }
     c.style.transform = `translateX(${dx * (Math.abs(dx) > 120 ? .75 : 1)}px) rotate(${Math.max(-10, Math.min(10, dx / 24))}deg) ${d.base}`;
   });
   const end = e => {
     const s = d; d = null; if (!s?.moved) return;
     delete c.dataset.drag;
-    const dx = e.clientX - s.x;
+    const dx = (e.clientX - s.x) / (c.currentCSSZoom || 1);
     if (Math.abs(dx) > 70) cycle(1, dx > 0 ? 1 : -1); else layout();
     setTimeout(() => dragged = false, 0);
   };
