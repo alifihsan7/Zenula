@@ -516,34 +516,21 @@ footer a { color: var(--ink); }
   .steps { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) { .num b { font-size: 34px; } }
-/* scroll motion: every layer of the page moves at its own speed while you scroll.
+/* scroll motion: things animate only while they come into view, and are still once they have arrived.
+   Content you have scrolled past never moves; scrolling back up plays the arrival in reverse.
    Scroll-driven animations run off the scroll position itself, so there is no script and no work while the page is still. */
-@keyframes plx { to { translate: 0 var(--py); } }
-@keyframes plx-x { to { translate: var(--px) 0; } }
-@keyframes plx-out { to { translate: 0 var(--py); scale: .9; opacity: 0; } }
-@keyframes plx-tip { to { translate: 0 var(--py); rotate: var(--rot); } }
-/* things below the hero come in from further away and settle by the time they reach the middle of the screen */
 @keyframes plx-settle { from { translate: var(--px, 0px) var(--py, 0px); } }
 @keyframes plx-card { from { translate: 0 var(--py); scale: .84; rotate: var(--rot, 0deg); } }
 @keyframes plx-grow { from { translate: 0 var(--py); scale: .78; rotate: var(--rot, 0deg); } }
 @keyframes bar { from { scale: 0 1; } }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .hero { view-timeline: --hero block; }
     .final { view-timeline: --final block; }
     /* sideways motion must not widen the page */
     .page { overflow-x: clip; }
 
     /* a reading bar along the bottom of the header fills as the page scrolls */
     .site-head::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--blue); transform-origin: left; animation: bar linear both; animation-timeline: scroll(root); }
-
-    /* the headline comes apart: its first line slides left, its second right, and the whole block sinks and fades */
-    .copy { --py: 60px; animation: plx-out linear both; animation-timeline: --hero; animation-range: exit; }
-    h1 > .in:nth-child(1), h1 > .in:nth-child(2) { animation: rise .5s var(--ease) both, plx-x linear both; animation-delay: var(--d, 0s), 0s; animation-timeline: auto, --hero; animation-range: normal, exit; }
-    h1 > .in:nth-child(1) { --px: -110px; } h1 > .in:nth-child(2) { --px: 110px; }
-    /* the app names spread apart */
-    .works li { animation: plx-x linear both; animation-timeline: --hero; animation-range: exit; }
-    .works li:nth-child(1) { --px: -120px; } .works li:nth-child(2) { --px: -50px; } .works li:nth-child(3) { --px: 50px; } .works li:nth-child(4) { --px: 120px; } .works li:nth-child(5) { --px: 0px; }
 
     /* section headings: the title sweeps in from the left, its paragraph from the right */
     .sh h2, .sh p { animation: plx-settle linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
@@ -552,8 +539,6 @@ footer a { color: var(--ink); }
     /* cards come up from below, small and tilted, and straighten out; left and right tilt opposite ways */
     .bento > .cell { --py: 140px; --rot: -3deg; animation: plx-card linear both; animation-timeline: view(); animation-range: entry 0% cover 40%; }
     .bento > .cell:nth-child(even) { --py: 200px; --rot: 3deg; }
-    /* and the preview inside each card rises a beat later, so the card works as a window */
-    .fit > .isl, .stage > * { --py: 110px; animation: plx-settle linear both; animation-timeline: view(); animation-range: entry 0% cover 55%; }
 
     /* the numbers climb in at staggered speeds */
     .num { animation: plx-card linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
@@ -565,19 +550,9 @@ footer a { color: var(--ink); }
     .sl li { animation: plx-settle linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
     .sl li:nth-child(1) { --px: 160px; } .sl li:nth-child(2) { --px: 280px; } .sl li:nth-child(3) { --px: 400px; }
 
-    /* the closing card grows in, its logo turns upright; the page ends before the card can leave, so both settle on the way in */
+    /* the closing card grows in, its logo turns upright */
     .final { --py: 120px; animation: plx-grow linear both; animation-timeline: --final; animation-range: entry 0% entry 100%; }
     .final img { --py: 120px; --rot: -30deg; animation: plx-grow linear both; animation-timeline: --final; animation-range: entry 0% entry 100%; }
-  }
-  @media (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
-    .copy { --py: 200px; }
-    h1 > .in:nth-child(1) { --px: -260px; } h1 > .in:nth-child(2) { --px: 260px; }
-    .works li:nth-child(1) { --px: -260px; } .works li:nth-child(2) { --px: -110px; } .works li:nth-child(3) { --px: 110px; } .works li:nth-child(4), .works li:nth-child(5) { --px: 260px; }
-    /* the cards beside the headline rise ahead of it and tip, the nearer ones faster; each arc travels with the card it leads from */
-    .arc { --py: -260px; --rot: -10deg; animation: plx-tip linear both; animation-timeline: --hero; animation-range: exit; } .arc ~ .arc { --py: -400px; --rot: 12deg; }
-    .from-l { --py: -260px; --rot: -10deg; animation: froml .6s .5s var(--ease) both, plx-tip linear both; animation-timeline: auto, --hero; animation-range: normal, exit; }
-    .from-r { --py: -400px; --rot: 12deg; animation: fromr .6s .58s var(--ease) both, plx-tip linear both; animation-timeline: auto, --hero; animation-range: normal, exit; }
-    .wax { --py: -340px; --rot: 40deg; animation: fade .6s .95s both, plx-tip linear both; animation-timeline: auto, --hero; animation-range: normal, exit; }
   }
 }
 @media (prefers-reduced-motion: reduce) {
