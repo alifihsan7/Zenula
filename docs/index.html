@@ -263,7 +263,7 @@ h2 { margin: 0 0 12px; font-family: var(--display); font-size: clamp(30px, 4.4vw
 .rv.on { opacity: 1; transform: none; }
 
 .bento { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; }
-.cell { grid-column: span 6; position: relative; display: flex; flex-direction: column; overflow: hidden; padding: 24px 24px 18px; border: 1px solid var(--line); border-radius: 24px; background: #fff;
+.cell { grid-column: span 6; position: relative; display: flex; flex-direction: column; overflow: clip; padding: 24px 24px 18px; border: 1px solid var(--line); border-radius: 24px; background: #fff;
   transition: border-color .35s; }
 .cell:hover { border-color: #d9dbe4; }
 .cell.s7 { grid-column: span 7; } .cell.s5 { grid-column: span 5; } .cell.s4 { grid-column: span 4; }
@@ -441,7 +441,7 @@ h2 { margin: 0 0 12px; font-family: var(--display); font-size: clamp(30px, 4.4vw
 .ctl .ly[aria-pressed="true"] { background: color-mix(in srgb, var(--ac) 22%, #1f2628); color: var(--ac); }
 
 /* small things */
-.stage { position: relative; display: grid; place-items: center; height: 176px; margin: auto 0 0; overflow: hidden; border-radius: 18px; background: radial-gradient(110% 90% at 50% 0%, #f2f8ff, #fafcff 70%); }
+.stage { position: relative; display: grid; place-items: center; height: 176px; margin: auto 0 0; overflow: clip; border-radius: 18px; background: radial-gradient(110% 90% at 50% 0%, #f2f8ff, #fafcff 70%); }
 .goo { position: absolute; left: 50%; top: 50%; width: 330px; height: 64px; transform: translate(-50%, -50%) scale(var(--gs, 1)); }
 .goo .shapes { position: absolute; inset: 0; filter: url(#goo-blur); }
 .goo .shapes i, .goo .content > div { position: absolute; top: 12px; height: 40px; border-radius: 20px; }
@@ -506,23 +506,51 @@ footer a { color: var(--ink); }
   .steps { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) { .num b { font-size: 34px; } }
-/* parallax: as the hero scrolls away its layers move at different speeds, and the logo in the closing card drifts.
+/* parallax: every layer of the page moves at its own speed while you scroll.
    Scroll-driven animations run off the scroll position itself, so there is no script and no work while the page is still. */
 @keyframes plx { to { translate: 0 var(--py); } }
+/* the hero's text sinks, shrinks and fades while it leaves */
+@keyframes plx-out { to { translate: 0 var(--py); scale: .92; opacity: .1; } }
+/* a card rises ahead of the page and tips a little */
+@keyframes plx-tip { to { translate: 0 var(--py); rotate: var(--rot); } }
+/* things below the hero come up from lower down and settle by the time they reach mid-screen */
+@keyframes plx-settle { from { translate: 0 var(--py); } }
+@keyframes plx-grow { from { translate: 0 var(--py); scale: .9; rotate: var(--rot, 0deg); } }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .hero { view-timeline: --hero block; }
     .final { view-timeline: --final block; }
-    /* the page ends before the closing card can leave, so the logo settles while the card comes in */
-    .final img { --py: 36px; animation: plx linear reverse both; animation-timeline: --final; animation-range: entry; }
+
+    /* section headings: the title arrives before its paragraph */
+    .sh h2, .sh p { animation: plx-settle linear both; animation-timeline: view(); animation-range: entry 0% cover 40%; }
+    .sh h2 { --py: 70px; } .sh p { --py: 140px; }
+
+    /* panel previews and demos rise inside their cards, so each card works as a window; right-hand cards lag further */
+    .fit > .isl, .stage > * { --py: 70px; animation: plx-settle linear both; animation-timeline: view(); animation-range: entry 0% cover 50%; }
+    .bento > :nth-child(even) .fit > .isl, .bento > :nth-child(even) .stage > * { --py: 130px; }
+
+    /* the numbers climb in at staggered speeds */
+    .num { animation: plx-settle linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+    .num:nth-child(1) { --py: 40px; } .num:nth-child(2) { --py: 80px; } .num:nth-child(3) { --py: 120px; } .num:nth-child(4) { --py: 160px; }
+
+    /* install: the SmartScreen dialog rises in its frame, the steps fan in one after another */
+    .ss { overflow: clip; }
+    .dlg { --py: 90px; animation: plx-settle linear both; animation-timeline: view(); animation-range: entry 0% cover 50%; }
+    .sl li { animation: plx-settle linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+    .sl li:nth-child(1) { --py: 40px; } .sl li:nth-child(2) { --py: 90px; } .sl li:nth-child(3) { --py: 140px; }
+
+    /* the closing card grows in, its logo turns upright; the page ends before the card can leave, so both settle on the way in */
+    .final { animation: plx-grow linear both; animation-timeline: --final; animation-range: entry 0% entry 100%; --py: 60px; }
+    .final img { --py: 80px; --rot: -14deg; animation: plx-grow linear both; animation-timeline: --final; animation-range: entry 0% entry 100%; }
   }
   @media (prefers-reduced-motion: no-preference) and (min-width: 1024px) {
-    /* the headline lags behind the page; the cards beside it rise ahead of it, the nearer ones faster */
-    .copy { --py: 110px; animation: plx linear both; animation-timeline: --hero; animation-range: exit; }
+    /* the headline lags behind the page and fades; the cards beside it rise ahead of it, the nearer ones faster */
+    .copy { --py: 180px; animation: plx-out linear both; animation-timeline: --hero; animation-range: exit; }
     /* each arc travels with the card it leads from */
-    .arc { --py: -150px; animation: plx linear both; animation-timeline: --hero; animation-range: exit; } .arc ~ .arc { --py: -230px; }
-    .from-l { --py: -150px; animation: froml .6s .5s var(--ease) both, plx linear both; animation-timeline: auto, --hero; animation-range: normal, exit; }
-    .from-r { --py: -230px; animation: fromr .6s .58s var(--ease) both, plx linear both; animation-timeline: auto, --hero; animation-range: normal, exit; }
+    .arc { --py: -240px; --rot: -6deg; animation: plx-tip linear both; animation-timeline: --hero; animation-range: exit; } .arc ~ .arc { --py: -360px; --rot: 8deg; }
+    .from-l { --py: -240px; --rot: -6deg; animation: froml .6s .5s var(--ease) both, plx-tip linear both; animation-timeline: auto, --hero; animation-range: normal, exit; }
+    .from-r { --py: -360px; --rot: 8deg; animation: fromr .6s .58s var(--ease) both, plx-tip linear both; animation-timeline: auto, --hero; animation-range: normal, exit; }
+    .wax { --py: -300px; --rot: 18deg; animation: fade .6s .95s both, plx-tip linear both; animation-timeline: auto, --hero; animation-range: normal, exit; }
   }
 }
 @media (prefers-reduced-motion: reduce) {
